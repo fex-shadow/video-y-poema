@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Noche Estrellada</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Georgia', serif;
+            overflow-x: hidden;
+            overflow-y: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .video-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.9) contrast(1.05);
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .text-section {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+            padding: 0 20px;
+            width: 100%;
+            max-width: 95vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dynamic-text {
+            font-size: clamp(1.3em, 4.5vw, 2.2em);
+            font-weight: 300;
+            letter-spacing: 1px;
+            line-height: 1.5;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8),
+                         0 0 20px rgba(0, 0, 0, 0.6),
+                         0 0 30px rgba(255, 255, 255, 0.4);
+            opacity: 0;
+            transform: translateY(20px) scale(0.98);
+            transition: all 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+            filter: blur(2px);
+            color: #fff;
+            width: 100%;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            white-space: pre-wrap;
+            text-align: center;
+        }
+
+        .dynamic-text.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            text-shadow: 0 2px 15px rgba(0, 0, 0, 0.9),
+                         0 0 25px rgba(0, 0, 0, 0.7),
+                         0 0 35px rgba(255, 255, 255, 0.5),
+                         0 0 50px rgba(255, 255, 255, 0.3);
+            filter: blur(0);
+            animation: gentleGlow 4s ease-in-out infinite alternate;
+        }
+
+        .dynamic-text.exit {
+            opacity: 0;
+            transform: translateY(-25px) scale(0.97);
+            filter: blur(3px);
+        }
+
+        @keyframes gentleGlow {
+            from {
+                text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85),
+                             0 0 22px rgba(0, 0, 0, 0.65),
+                             0 0 32px rgba(255, 255, 255, 0.45);
+            }
+            to {
+                text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9),
+                             0 0 28px rgba(0, 0, 0, 0.75),
+                             0 0 40px rgba(255, 255, 255, 0.55),
+                             0 0 60px rgba(255, 255, 255, 0.35);
+            }
+        }
+
+        /* Barra de progreso */
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #64c8ff, #a084ff);
+            width: 0%;
+            transition: width 0.1s linear;
+            z-index: 15;
+            opacity: 0.7;
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.08);
+            z-index: 14;
+        }
+
+        /* Indicador de poema actual */
+        .poem-counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            font-size: 0.8em;
+            color: rgba(255, 255, 255, 0.8);
+            letter-spacing: 1px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 6px 14px;
+            border-radius: 20px;
+            transition: all 0.4s ease;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(4px);
+        }
+        
+        .poem-counter.pulse {
+            color: rgba(150, 180, 255, 0.95);
+            text-shadow: 0 0 10px rgba(100, 150, 255, 0.5);
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .music-controls {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .music-controls button {
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.08));
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: rgba(255, 255, 255, 0.95);
+            padding: 9px 20px;
+            cursor: pointer;
+            border-radius: 25px;
+            font-size: 0.9em;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Georgia', serif;
+            min-width: 110px;
+            justify-content: center;
+        }
+
+        .music-controls button:hover {
+            background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.12));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+
+        .music-controls button:active {
+            transform: translateY(0);
+        }
+
+        .music-controls button.playing {
+            background: linear-gradient(135deg, rgba(100,200,255,0.2), rgba(100,200,255,0.08));
+            border-color: rgba(100, 200, 255, 0.7);
+        }
+
+        .music-indicator {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-size: 0.8em;
+            opacity: 0;
+            transition: opacity 0.5s;
+            color: rgba(255, 255, 255, 0.8);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+            padding: 4px 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .music-indicator.playing {
+            opacity: 1;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Efecto de partículas sutiles al cambiar de poema */
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards;
+            z-index: 5;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(0);
+            }
+        }
+        
+        /* Partículas emocionales tipo "lágrimas de luz" */
+        .emotion-particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: radial-gradient(circle, rgba(180,200,255,0.8) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 6;
+            animation: emotionalFloat 2s ease-out forwards;
+            box-shadow: 0 0 5px rgba(150, 180, 255, 0.4);
+        }
+
+        @keyframes emotionalFloat {
+            0% {
+                opacity: 0.8;
+                transform: translateY(0) translateX(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80px) translateX(var(--drift, 0)) scale(0);
+            }
+        }
+
+        /* Responsive para móviles */
+        @media (max-width: 768px) {
+            .text-section {
+                bottom: 90px;
+                padding: 0 15px;
+                max-width: 98vw;
+            }
+            
+            .dynamic-text {
+                font-size: clamp(1.1em, 5vw, 1.6em);
+                letter-spacing: 0.5px;
+                line-height: 1.4;
+                padding: 0 5px;
+            }
+            
+            .music-controls {
+                bottom: 20px;
+                gap: 10px;
+                padding: 8px 16px;
+            }
+            
+            .music-controls button {
+                padding: 8px 16px;
+                min-width: 100px;
+                font-size: 0.85em;
+            }
+            
+            .poem-counter {
+                top: 15px;
+                right: 15px;
+                font-size: 0.75em;
+                padding: 5px 12px;
+            }
+            
+            .music-indicator {
+                top: 12px;
+                font-size: 0.75em;
+                padding: 3px 10px;
+            }
+        }
+
+        /* Para pantallas muy pequeñas */
+        @media (max-width: 400px) {
+            .text-section {
+                bottom: 80px;
+            }
+            
+            .dynamic-text {
+                font-size: clamp(1em, 5.5vw, 1.4em);
+                line-height: 1.35;
+            }
+            
+            .music-controls {
+                flex-direction: column;
+                gap: 8px;
+                padding: 10px 15px;
+            }
+            
+            .music-controls button {
+                min-width: 120px;
+                width: 100%;
+                max-width: 180px;
+            }
+        }
+
+        /* Prevenir zoom accidental en móviles */
+        @media (hover: none) and (pointer: coarse) {
+            .music-controls button {
+                min-height: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="video-container">
+        <video id="nightVideo" loop playsinline muted>
+            <source src="Video Project 8.mp4" type="video/mp4">
+            Tu navegador no soporta el elemento de video.
+        </video>
+        
+        <audio id="backgroundMusic" loop>
+            <source src="italic.mp3" type="audio/mpeg">
+            Tu navegador no soporta el elemento de audio.
+        </audio>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="poem-counter" id="poemCounter">1 / 6</div>
+
+        <div class="music-indicator" id="musicIndicator">
+            <span>♪</span> Música <span>♪</span>
+        </div>
+
+        <div class="text-section">
+            <div id="displayText" class="dynamic-text"></div>
+        </div>
+
+        <div class="music-controls">
+            <button onclick="togglePlay()" id="toggleBtn">
+                <span id="btnIcon">▶</span> 
+                <span id="btnText">Iniciar</span>
+            </button>
+            <button onclick="restartExperience()" id="restartBtn">
+                <span>🔄</span> Reiniciar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 6 poemas × 9 segundos = 54 segundos exactos
+        const POEM_DURATION = 9000;
+        const TRANSITION_DURATION = 1200;
+        const TOTAL_DURATION = 54000;
+        
+        const frases = [
+            "Silencio nocturno, calles vacías; lluvia y relámpagos es todo lo que en mi mundo yacía. Ya no queda más que esta atmósfera triste y nostálgica, que día con día... hace más pesado el respirar.",
+            "Estrellas eternas, ¿quién soy yo para compararlas? Fuisteis mi primer amor de niño, y hoy, siendo adulto, sigo rindiéndome ante vuestro brillo...",
+            "La luna nos observa, espera que se esconda. 'Me quedaré contigo', me susurró ella al oído, se desvaneció y se llevó su promesa con la mañana.",
+            "Reflejos de paz guarda mi infancia, un eco lejano que el tiempo no borra. Lo extraño en silencio, sabiendo que otro camino habría pintado otro presente.",
+            "Sueños flotantes... Noches enteras pensando en lo que soy y lo que fui. 'Recordar es parte de vivir', me decía a mí mismo, pero sin darme cuenta, vivo en el pasado y olvido disfrutar mi presente.",
+            "Calma infinita, eso es lo que suspira mi alma. Mi corazón ya no busca amor, solo un refugio silencioso: lejos de este mundo con humanos, pero huérfano de humanidad."
+        ];
+
+        let currentIndex = 0;
+        let textInterval = null;
+        let progressInterval = null;
+        let isPlaying = false;
+        let startTime = 0;
+        
+        const displayElement = document.getElementById('displayText');
+        const video = document.getElementById('nightVideo');
+        const audio = document.getElementById('backgroundMusic');
+        const musicIndicator = document.getElementById('musicIndicator');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const btnIcon = document.getElementById('btnIcon');
+        const btnText = document.getElementById('btnText');
+        const progressBar = document.getElementById('progressBar');
+        const poemCounter = document.getElementById('poemCounter');
+
+        // Crear partículas sutiles
+        function createParticles(x, y) {
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${x + (Math.random() - 0.5) * 100}px`;
+                particle.style.top = `${y}px`;
+                particle.style.animationDelay = `${Math.random() * 0.3}s`;
+                document.querySelector('.video-container').appendChild(particle);
+                setTimeout(() => particle.remove(), 1500);
+            }
+        }
+        
+        // Crear partículas emocionales (lágrimas de luz)
+        function createEmotionParticles(count = 10) {
+            const container = document.querySelector('.video-container');
+            const rect = displayElement.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            
+            for (let i = 0; i < count; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'emotion-particle';
+                const offsetX = (Math.random() - 0.5) * rect.width * 0.6;
+                particle.style.left = `${centerX + offsetX}px`;
+                particle.style.top = `${rect.top + rect.height * 0.8}px`;
+                const drift = (Math.random() - 0.5) * 40;
+                particle.style.setProperty('--drift', `${drift}px`);
+                particle.style.animationDelay = `${i * 0.06}s`;
+                container.appendChild(particle);
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }
+
+        // Función para mostrar el poema con transición nostálgica
+        function showPoem(index) {
+            displayElement.classList.remove('show');
+            displayElement.classList.add('exit');
+            
+            const rect = displayElement.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const bottomY = rect.bottom;
+            
+            // Partículas emocionales durante la transición
+            setTimeout(() => createEmotionParticles(6), TRANSITION_DURATION * 0.3);
+            
+            setTimeout(() => {
+                displayElement.textContent = frases[index];
+                displayElement.classList.remove('exit');
+                displayElement.classList.add('show');
+                
+                // Partículas al aparecer + pulso en contador
+                setTimeout(() => {
+                    createParticles(centerX, bottomY);
+                    createEmotionParticles(4);
+                    poemCounter.classList.add('pulse');
+                    setTimeout(() => poemCounter.classList.remove('pulse'), 800);
+                }, 200);
+                
+            }, TRANSITION_DURATION);
+        }
+
+        // Actualizar barra de progreso
+        function updateProgress() {
+            if (!isPlaying) return;
+            const elapsed = Date.now() - startTime;
+            const progress = Math.min((elapsed / TOTAL_DURATION) * 100, 100);
+            progressBar.style.width = `${progress}%`;
+            if (elapsed >= TOTAL_DURATION) autoStop();
+        }
+
+        // Iniciar experiencia
+        function startExperience() {
+            video.play().catch(e => console.log("Video:", e));
+            audio.play().catch(e => console.log("Audio:", e));
+            
+            musicIndicator.classList.add('playing');
+            startTime = Date.now();
+            progressInterval = setInterval(updateProgress, 100);
+            
+            currentIndex = 0;
+            poemCounter.textContent = `${currentIndex + 1} / ${frases.length}`;
+            displayElement.textContent = frases[currentIndex];
+            
+            setTimeout(() => {
+                displayElement.classList.add('show');
+                createEmotionParticles(12);
+            }, 150);
+            
+            textInterval = setInterval(() => {
+                currentIndex++;
+                if (currentIndex < frases.length) {
+                    poemCounter.textContent = `${currentIndex + 1} / ${frases.length}`;
+                    showPoem(currentIndex);
+                }
+            }, POEM_DURATION);
+            
+            btnIcon.textContent = '⏸';
+            btnText.textContent = 'Pausar';
+            toggleBtn.classList.add('playing');
+            isPlaying = true;
+        }
+
+        // Pausar experiencia
+        function pauseExperience() {
+            video.pause();
+            audio.pause();
+            musicIndicator.classList.remove('playing');
+            if (textInterval) clearInterval(textInterval);
+            if (progressInterval) clearInterval(progressInterval);
+            btnIcon.textContent = '▶';
+            btnText.textContent = 'Reanudar';
+            toggleBtn.classList.remove('playing');
+            isPlaying = false;
+        }
+
+        // Detener al completar 54s
+        function autoStop() {
+            pauseExperience();
+            displayElement.classList.remove('show');
+            setTimeout(() => {
+                displayElement.textContent = "✦ Fin ✦";
+                displayElement.classList.add('show');
+                createEmotionParticles(20);
+            }, TRANSITION_DURATION);
+        }
+
+        // Toggle Play/Pause
+        function togglePlay() {
+            if (isPlaying) {
+                pauseExperience();
+            } else {
+                if (audio.currentTime >= audio.duration - 1 || currentIndex >= frases.length) {
+                    restartExperience();
+                }
+                startExperience();
+            }
+        }
+
+        // Reiniciar experiencia
+        function restartExperience() {
+            if (textInterval) clearInterval(textInterval);
+            if (progressInterval) clearInterval(progressInterval);
+            currentIndex = 0;
+            isPlaying = false;
+            video.currentTime = 0;
+            audio.currentTime = 0;
+            progressBar.style.width = '0%';
+            displayElement.classList.remove('show', 'exit');
+            displayElement.textContent = "";
+            btnIcon.textContent = '▶';
+            btnText.textContent = 'Iniciar';
+            toggleBtn.classList.remove('playing');
+            musicIndicator.classList.remove('playing');
+            poemCounter.textContent = `1 / ${frases.length}`;
+            poemCounter.classList.remove('pulse');
+            startExperience();
+        }
+
+        // Sincronización
+        video.addEventListener('pause', () => { if (isPlaying) pauseExperience(); });
+        audio.addEventListener('ended', () => autoStop());
+
+        // Limpieza
+        window.addEventListener('beforeunload', () => {
+            if (textInterval) clearInterval(textInterval);
+            if (progressInterval) clearInterval(progressInterval);
+        });
+
+        // Mensaje inicial
+        window.addEventListener('load', () => {
+            displayElement.textContent = "Presiona ▶ para comenzar";
+            displayElement.style.opacity = "0.7";
+        });
+    </script>
+</body>
+</html>
